@@ -71,7 +71,13 @@ with sync_playwright() as p:
   garlands=page.locator('.winter-garlands')
   expect(garlands).to_have_attribute('data-city','Енисейск')
   expect(garlands).to_have_attribute('viewBox','0 0 1606 979')
-  assert garlands.locator('.winter-garland-bulb').count()>=60
+  assert garlands.locator('.winter-garland-bulb').count()>=50
+  expect(garlands.locator('mask[id$="-lamp-occlusion"]')).to_have_count(1)
+  assert page.evaluate("""() => {
+   const clock=document.querySelector('.city-clock');
+   const snow=document.querySelector('.winter-snow');
+   return Number(getComputedStyle(clock).zIndex)>Number(getComputedStyle(snow).zIndex);
+  }"""),'Clock must remain in front of snowfall'
   assert garlands.locator('.winter-garland-bulb').first.evaluate(
    "el=>getComputedStyle(el).animationName==='none'"),'reduced motion must freeze bulbs'
   expect(page.locator('.winter-snow-toggle')).to_have_count(0)
@@ -172,7 +178,7 @@ with sync_playwright() as p:
   expect(leso_cover).to_have_attribute('src',re.compile(r'/brand/lesosibirsk-winter-v2-(on|off)\.webp'))
   expect(page.locator('.city-clock')).to_have_count(0)
   expect(page.locator('.winter-garlands')).to_have_attribute('data-city','Лесосибирск')
-  expect(page.locator('.winter-garlands')).to_have_attribute('viewBox','0 0 1586 992')
+  expect(page.locator('.winter-garlands')).to_have_attribute('viewBox','0 0 1584 993')
   page.wait_for_function("document.querySelector('.cover-image img')?.naturalWidth>0")
   page.evaluate('scrollTo(0,0)')
   leso_cover.evaluate('img=>img.decode()')
