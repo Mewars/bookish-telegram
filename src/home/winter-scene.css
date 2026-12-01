@@ -4,5 +4,5 @@
 @media(prefers-reduced-motion:reduce){.city-clock-second{display:none;}}
 :root[data-a11y-motion=reduce] .city-clock-second{display:none;}
 
-/* Keep clock hands above the festive tree lights. */
-.city-home.home-life .city-clock{z-index:1;}
+/* Foreground clock should be above animated snowfall and the festive tree lights. */
+.city-home.home-life .city-clock{z-index:3;}

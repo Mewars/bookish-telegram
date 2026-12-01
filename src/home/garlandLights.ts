@@ -20,7 +20,7 @@ export const GARLAND_SCENES:Record<GarlandCity,GarlandScene>={
    [702,1395,1602,17],[740,1408,1594,15]],
  },
  'Лесосибирск':{
-  viewBox:'0 0 1586 992',seed:277,
+  viewBox:'0 0 1584 993',seed:277,
   bands:[[328,1546,1582,3],[375,1522,1584,5],[419,1505,1584,7],
    [461,1482,1584,9],[511,1461,1584,11],[558,1444,1584,12],
    [609,1431,1584,13],[650,1434,1584,13],[693,1420,1584,14]],
@@ -38,14 +38,20 @@ function random(seed:number):()=>number{
  let state=seed>>>0;
  return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
 }
+/** True when a bulb or its glow would overlap the photographed foreground lamp. */
+export function isEniseyskForegroundLamp(x:number,y:number,r=0):boolean{
+ const pole=x+r>1530&&x-r<1584&&y+r>345&&y-r<860;
+ const lantern=x+r>1512&&x-r<1598&&y+r>462&&y-r<565;
+ return pole||lantern;
+}
 function createBulbs(scene:GarlandScene,city:GarlandCity):GarlandBulb[]{
  const rnd=random(scene.seed),result:GarlandBulb[]=[];
  for(const [y,left,right,count] of scene.bands){
   for(let i=0;i<count;i++){
    const x=left+(right-left)*(i+.35+rnd()*.3)/count;
    const yy=y+(rnd()-.5)*20;
-   // A foreground lamp post in the Eniseysk artwork should remain unlit.
-   if(city==='Енисейск'&&x>1543&&x<1567&&yy<700)continue;
+   // Keep the entire halo clear of the photographed lamp and foreground pole.
+   if(city==='Енисейск'&&isEniseyskForegroundLamp(x,yy,9))continue;
    const mode=modes[Math.floor(rnd()*modes.length)];
    const duration=mode==='spark'?1.25+rnd()*1.75:mode==='wave'?3.4+rnd()*2.4:5.8+rnd()*7.3;
    const delay=-rnd()*duration;

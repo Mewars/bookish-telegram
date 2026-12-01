@@ -32,8 +32,7 @@ function ClockArt({time}:{time:CityTime}){
    <path className="city-clock-minute" d="M-2 12L-2-38 0-47 2-38 2 12Z" fill="#142827" transform={`rotate(${time.minuteAngle})`}/>
    <line className="city-clock-second" x1="0" y1="12" x2="0" y2="-49" stroke="#705247" strokeWidth=".8" transform={`rotate(${time.secondAngle})`}/>
    <circle r="4" fill="#263a32"/><circle r="1.5" fill="#c7b78c"/>
-   <path d="M-43-50Q-16-70 20-61Q42-63 51-47Q32-54 15-53Q-13-59-43-50" fill="#eef2f4" stroke="#afbdc5" strokeWidth=".8"/>
-  </g>
+   </g>
  </g>;
 }
 export function WinterScene({city,coverUrl}:{city:string;coverUrl?:string|null}){
