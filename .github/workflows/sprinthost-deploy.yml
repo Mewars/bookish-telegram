@@ -77,6 +77,15 @@ jobs:
           test "$(node -p "JSON.parse(require('fs').readFileSync('dist/version.json','utf8')).version")" = "$GITHUB_SHA"
           grep -q 'name="ryadom-build-version"' dist/index.html
           echo "Validated release $GITHUB_SHA"
+      - name: Reject a superseded release before connecting to Sprinthost
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest=$(git ls-remote --exit-code origin refs/heads/mewars | cut -f1)
+          if [[ "$latest" != "$GITHUB_SHA" ]]; then
+            echo "::error::mewars has changed. Only the current revision may be deployed."
+            exit 1
+          fi
       - name: Set up SSH credentials (strict host key check)
         shell: bash
         run: |

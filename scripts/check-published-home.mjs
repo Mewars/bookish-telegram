@@ -68,6 +68,11 @@ try {
         continue;
       }
       assert(response?.ok(), `Home HTTP status: ${response?.status()}`);
+      if (expected) {
+        const htmlVersion = await page.locator('meta[name="ryadom-build-version"]').getAttribute('content');
+        assert.equal(htmlVersion, expected, 'Homepage HTML does not match the deployed commit');
+        result.checks.push('Homepage HTML and version.json match the deployed commit');
+      }
       await page.locator('.city-home').waitFor({ state: 'visible', timeout: 45000 });
       const categoriesLauncher=page.locator('#ryadom-category-trigger');
       await categoriesLauncher.waitFor({state:'visible'});
