@@ -29,7 +29,9 @@ with sync_playwright() as p:
   expect(page.locator('.city-clock')).to_have_count(0)
   expect(page.get_by_role('heading',name='Новость Город А',exact=True)).to_be_visible()
   expect(page.get_by_role('heading',name='Объявление Город А',exact=True)).to_be_visible()
+  page.locator('.life-listing-image img').first.scroll_into_view_if_needed(timeout=5000)
   page.wait_for_function("document.querySelector('.life-listing-image img')?.naturalWidth>0")
+  page.evaluate('window.scrollTo(0,0)')
   expect(page.get_by_role('heading',name='Прошедшее событие',exact=True)).to_have_count(0)
   assert page.locator('.city-cover').bounding_box()['height']>=420
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2')

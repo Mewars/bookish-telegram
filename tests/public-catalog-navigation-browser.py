@@ -28,6 +28,10 @@ with sync_playwright() as p:
         list_count = page.locator('.card-open').count()
         page.locator('.card-open').first.click()
         expect(page.locator('.guide-detail')).to_be_visible()
+        placeholder = page.locator('.detail-cover .photo-placeholder')
+        if placeholder.count():
+            box = placeholder.bounding_box()
+            assert box['y'] + box['height'] <= page.locator('.detail-heading').bounding_box()['y'] + 1, 'Название перекрывает заглушку фото'
         detail_hash = page.evaluate('location.hash')
         detail_path = detail_hash.split('?')[0]
 

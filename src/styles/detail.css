@@ -117,3 +117,11 @@
 .guide-detail--event .detail-cover::after{display:none;}
 .guide-detail--event .detail-cover .detail-heading{position:relative;left:auto;right:auto;bottom:auto;padding:24px;background:#0d2434;}
 .guide-detail--event #detail-about>p{white-space:pre-line;}
+
+/* Без фотографии заголовок и заглушка занимают отдельные строки. */
+@media (min-width:768px) {
+  .guide-detail:not(.guide-detail--event) .detail-cover:has(.photo-placeholder) {
+    .place-media-frame { height:150px; aspect-ratio:auto; }
+    .detail-heading, .illustration-caption { position:relative; inset:auto; padding:0 5% 24px; }
+  }
+}
