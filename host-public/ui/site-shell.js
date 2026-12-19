@@ -137,18 +137,48 @@
       },true);
     }catch(e){console.warn('RYADOM section frame navigation:',e)}
   }
-  function closeSection(){
+  // Keep the underlying React route and its scroll position while the section is open.
+  const sectionParam = 'ryadom_section';
+  function rememberSection(path){
+    const url = new URL(location.href);
+    if (path === url.searchParams.get(sectionParam)) return;
+    if (path) {
+      url.searchParams.set(sectionParam, path);
+      history.pushState(history.state, '', url);
+    } else {
+      url.searchParams.delete(sectionParam);
+      history.replaceState(history.state, '', url);
+    }
+  }
+  function restoreSection(){
+    const path = new URL(location.href).searchParams.get(sectionParam);
+    if (path && allowedPath(path)) openSection(path, false);
+    else closeSection(false);
+  }
+  function closeSection(updateHistory = true){
     if(!overlay) return;
+    if (updateHistory) rememberSection(null);
     overlay.remove();overlay=null;frame=null;
     document.body.style.overflow=beforeScroll;
     document.removeEventListener('keydown',onEscape,true);
     if(beforeFocus instanceof HTMLElement && beforeFocus.isConnected)beforeFocus.focus({preventScroll:true});
   }
   function onEscape(event){if(event.key==='Escape'){if(frame?.contentDocument?.querySelector('dialog[open]'))return;event.preventDefault();closeSection()}}
-  function openSection(path){
+  function openSection(path, updateHistory = true){
     const dest=allowedPath(path);
     if(!dest) return false;
-    if(overlay && frame){frame.src=framePath(dest);return true}
+    if (updateHistory) rememberSection(dest);
+    if (overlay && frame) {
+      // A fresh frame avoids adding a second history entry for the iframe navigation.
+      if (frame.getAttribute('src') === framePath(dest)) return true;
+      const previous = frame;
+      frame = previous.cloneNode(false);
+      frame.src = framePath(dest);
+      frame.addEventListener('load', injectFrameSupport);
+      previous.replaceWith(frame);
+      frame.focus();
+      return true;
+    }
     beforeFocus=document.activeElement;
     beforeScroll=document.body.style.overflow;
     overlay=document.createElement('section');overlay.className='ryadom-shell-overlay';
@@ -170,7 +200,9 @@
     const path=allowedPath(a.href);
     if(path){event.preventDefault();event.stopImmediatePropagation();openSection(path)}
   },true);
-  window.ryadomOpenSection=openSection;
+  window.ryadomOpenSection=path=>openSection(path);
+  window.addEventListener('popstate', restoreSection);
+  restoreSection();
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin || !event.data || event.data.type!=='RYADOM_SHELL_NAVIGATE')return;
     if(!frame||event.source!==frame.contentWindow)return;

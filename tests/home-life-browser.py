@@ -110,9 +110,10 @@ with sync_playwright() as p:
   expect(tiles).to_have_count(3)
   assert page.locator('.life-collection h3').all_text_contents()==['На прогулку','Кофе и встречи','История и культура']
   for index,name in enumerate(['park','coffee','culture']):
+   tiles.nth(index).scroll_into_view_if_needed()
    photo=tiles.nth(index).locator('img')
    expect(photo).to_have_attribute('src','/brand/discovery/eniseysk-'+name+'.webp')
-   photo.scroll_into_view_if_needed()
+
   page.wait_for_function("[...document.querySelectorAll('.life-collection img')].every(img=>img.complete&&img.naturalWidth>0)")
   expect(page.locator('.life-collection .life-art-label')).to_have_count(0)
   order=page.locator('.life-content').evaluate("el=>[...el.children].map(node=>node.getAttribute('aria-label')||(node.classList.contains('life-city-row')?'wall':node.classList.contains('life-business')?'business':''))")

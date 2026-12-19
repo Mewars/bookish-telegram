@@ -18,7 +18,7 @@ class Preservation(unittest.TestCase):
         built='<head><meta name="apple-mobile-web-app-title" content="Встречай"><link rel="manifest" href="/app.webmanifest"><link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png?v=vstrechay2"><script type="module" src="/assets/index-new.js"></script><meta name="ryadom-build-version" content="new"></head>'
         result=module.preserve(live,built)
         self.assertIn('index-new.js',result)
-        self.assertIn('/ui/site-shell.js?v=vstrechay2',result)
+        self.assertIn('/ui/site-shell.js?v=20261219nav1',result)
         self.assertNotIn('/ui/site-shell.js?v=1\"',result)
         self.assertIn('/categories/panel.css?v=1',result)
         self.assertIn('/ui/mobile-fixes.css?v=20261101header3',result)

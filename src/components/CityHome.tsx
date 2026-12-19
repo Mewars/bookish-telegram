@@ -44,6 +44,22 @@ function PlacePreview({item,open}:Pick<CardActions,'open'>&{item:Item}){
   <span className="life-place-body"><small>{item.category}</small><strong>{item.title}</strong><span>{item.kind==='events'?`${itemEventDate(item)}${item.time?' · '+item.time:''}`:item.address||'Адрес уточняется'}</span><Icon name="arrow" size={18}/></span>
  </button>;
 }
+// Native lazy loading may fetch all three full-size photos far below the fold.
+function CollectionImage({src}: {src: string}) {
+ const anchor = useRef<HTMLSpanElement>(null);
+ const [ready, setReady] = useState(() => !('IntersectionObserver' in window));
+ useEffect(() => {
+  const tile = anchor.current?.parentElement;
+  if (!tile || ready) return;
+  const observer = new IntersectionObserver(([entry]) => {
+   if (entry.isIntersecting) setReady(true);
+  }, {rootMargin: '96px 0px'});
+  observer.observe(tile);
+  return () => observer.disconnect();
+ }, [ready]);
+ return ready ? <MediaImage src={src} alt=""/> : <span hidden ref={anchor}/>;
+}
+
 export function CityHome({city,cityProfile,items,navigate,...actions}:CardActions&{city:string;cityProfile?:DirectoryCity;items:Item[];navigate:(section:Section)=>void}){
  const [query,setQuery]=useState(()=>readCatalogFilters(window.location.hash).query);
  const [discovery,setDiscovery]=useState<string|null>(null);
@@ -92,7 +108,7 @@ export function CityHome({city,cityProfile,items,navigate,...actions}:CardAction
   </section>
   <div id="city-selections" className="life-content">
    {searching?<section className="city-section life-search-results"><div className="life-heading"><div><h2>{selected?.label||'Нашлось рядом'}</h2><p role="status">Найдено: {results.length}</p></div><button onClick={()=>{setQuery('');setDiscovery(null);}}>Сбросить<Icon name="close" size={16}/></button></div>{selected?.label==='Сегодня'&&<><p className="today-schedule-note">События на сегодня · время местное. Прошедшие даты скрываются автоматически.</p>{holidays.map(holiday=><aside className="today-holiday" key={holiday.title}><Icon name="sun" size={28}/><div><small>Сегодня в календаре</small><h3>{holiday.title}</h3><p>{holiday.description}</p><a href={holiday.sourceUrl} target="_blank" rel="noopener noreferrer">О празднике<Icon name="arrow" size={15}/></a></div></aside>)}</>}{results.length?<div className="card-grid">{results.map(item=><Card key={item.id} item={item} {...actions}/>)}</div>:<EmptyState title={selected?.label==='Сегодня'?'На сегодня событий пока нет':'Ничего не найдено'} text={selected?.label==='Сегодня'?'Посмотрите ближайшие события в афише.':'Попробуйте изменить запрос или открыть все категории.'} action={selected?.label==='Сегодня'?'Вся афиша':'Все категории'} onAction={selected?.label==='Сегодня'?()=>navigate('events'):categories}/>}</section>:<>
-    {collections.some(group=>group.item)&&<section className="life-section" aria-label="Открывай город по-новому"><SectionHeading title="Открывай город по-новому" href={catalogHash('places',city)} label="Все места"/><div className="life-collections">{collections.filter(group=>group.item).map(group=><a className={`life-collection${city==='Енисейск'?' life-collection-local life-collection-'+group.image:''}`} key={group.title} href={branchHref(group.category)}><MediaImage src={`${import.meta.env.BASE_URL}brand/discovery/${city==='Енисейск'?'eniseysk-':''}${group.image}.webp`} alt=""/>{city!=='Енисейск'&&<small className="life-art-label">Иллюстрация</small>}<span><h3>{group.title}</h3><p>{group.text}</p></span><Icon name="arrow" size={23}/></a>)}</div></section>}
+    {collections.some(group=>group.item)&&<section className="life-section" aria-label="Открывай город по-новому"><SectionHeading title="Открывай город по-новому" href={catalogHash('places',city)} label="Все места"/><div className="life-collections">{collections.filter(group=>group.item).map(group=><a className={`life-collection${city==='Енисейск'?' life-collection-local life-collection-'+group.image:''}`} key={group.title} href={branchHref(group.category)}><CollectionImage src={`${import.meta.env.BASE_URL}brand/discovery/${city==='Енисейск'?'eniseysk-':''}${group.image}.webp`}/>{city!=='Енисейск'&&<small className="life-art-label">Иллюстрация</small>}<span><h3>{group.title}</h3><p>{group.text}</p></span><Icon name="arrow" size={23}/></a>)}</div></section>}
     <StoriesPreview city={city}/>
     <div className="life-city-row">
      <section className="life-city-today" aria-label="Город сегодня"><SectionHeading title="Город сегодня" href={hostSectionHref('wall',city)} label="Вся стена"/><a className="life-suggest-news" href={hostSectionHref('wall',city,{view:'write'})}>+ Предложить новость</a>

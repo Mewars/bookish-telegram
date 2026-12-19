@@ -211,8 +211,9 @@ async function imageList(photos=[],video=null){
  if(photos?.length){
   const grid=el('div','post-photos');
   const gallery=[];
-  for(const ph of photos){
-   const {data,error}=await sb.storage.from('ryadom-wall-photos').createSignedUrl(ph.object_path,3600);
+  const storage=sb.storage.from('ryadom-wall-photos');
+  const links=await Promise.all(photos.map(ph=>storage.createSignedUrl(ph.object_path,3600)));
+  for(const {data,error} of links){
    if(error||!data?.signedUrl)continue;
    const url=data.signedUrl;
    const index=gallery.length;
@@ -442,7 +443,17 @@ async function renderFeed(){
  ]);const authors=await getAuthorCards([...posts.map(x=>x.author_id),...[...previews.values()].flat().map(c=>c.author_id)]);if(!feedBody.isConnected)return;feedBody.replaceChildren();
 
  if(!posts.length){feedBody.append(el('div','empty',[heading('Пока нет записей'),info('Предложите первую запись для жителей '+s.city+'.'),btn('Предложить запись',()=>goto('write'))]));return}
- for(const p of posts)feedBody.append(await makePost(p,photos.get(p.id),likes.get(p.id),'feed',videos.get(p.id),authors.get(p.author_id),previews.get(p.id)||[],authors));
+ // Render the first post immediately, then prepare small groups in feed order.
+ for(let start=0;start<posts.length;){
+  const batch=posts.slice(start,start+(start===0?1:3));
+  const cards=await Promise.all(batch.map(p=>makePost(
+   p,photos.get(p.id),likes.get(p.id),'feed',videos.get(p.id),
+   authors.get(p.author_id),previews.get(p.id)||[],authors
+  )));
+  if(!feedBody.isConnected)return;
+  feedBody.append(...cards);
+  start+=batch.length;
+ }
  const requestedPost=new URLSearchParams(location.search).get('post');
  if(requestedPost && /^[0-9a-f-]{36}$/i.test(requestedPost)){
   const element=[...ui.content.querySelectorAll('[data-ryadom-post-id]')].find(node=>node.dataset.ryadomPostId===requestedPost);
@@ -546,5 +557,5 @@ async function renderAdmin(){if(!isStaff()){goto('feed');return}await settings()
  ]);if(!posts.length)ui.content.append(el('div','empty',[heading('Записей в этой очереди нет')]));for(const p of posts)ui.content.append(await makePost(p,photos.get(p.id),null,'admin',videos.get(p.id),authors.get(p.author_id)));
  const {data:comments,error}=await sb.from('community_comments').select('id,post_id,author_id,body,status,created_at,community_posts!inner(city,title)').eq('status','pending').eq('community_posts.city',s.city).order('created_at',{ascending:true}).limit(50);if(!error&&comments?.length){ui.content.append(heading('Комментарии на проверке'));for(const c of comments){const row=panel(el('div','post-person',[c.community_posts?.title||'Комментарий']),renderWallBody(c.body,'post-body'));row.append(el('div','btnrow',[btn('Разрешить',()=>act(async()=>{await rpc('review_community_comment',{p_id:c.id,p_approve:true});await renderAdmin()}),'btn small'),btn('Отклонить',()=>act(async()=>{await rpc('review_community_comment',{p_id:c.id,p_approve:false});await renderAdmin()}),'btn ghost small')]));ui.content.append(row)}}
 }
-async function boot(){try{await Promise.all([cities(),auth()]);await settings();ui.city.addEventListener('change',async()=>{s.city=ui.city.value;localStorage.setItem('ryadom.wall.city',s.city);s.expanded=null;await settings();goto('feed')});ui.tabs.addEventListener('click',e=>{const v=e.target.closest('[data-view]')?.dataset.view;if(v)goto(v)});sb.auth.onAuthStateChange((event,session)=>{if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION'||(event==='SIGNED_IN'&&session?.user?.id===s.user?.id))return;setTimeout(()=>{saveCurrentComposer();void auth().then(()=>render()).catch(e=>flash(errMsg(e),true))},0)});if(s.view==='admin'&&!isStaff())s.view='feed';for(const b of ui.tabs.querySelectorAll('[data-view]'))b.classList.toggle('active',b.dataset.view===s.view);await render();ui.tabs.inert=false;ui.tabs.removeAttribute('aria-busy');ui.city.disabled=false;}catch(e){ui.content.replaceChildren(el('div','empty',['Не удалось загрузить стену.']));flash(errMsg(e),true)}}
+async function boot(){try{await Promise.all([cities(),auth()]);ui.city.addEventListener('change',()=>{s.city=ui.city.value;localStorage.setItem('ryadom.wall.city',s.city);s.expanded=null;goto('feed')});ui.tabs.addEventListener('click',e=>{const v=e.target.closest('[data-view]')?.dataset.view;if(v)goto(v)});sb.auth.onAuthStateChange((event,session)=>{if(event==='TOKEN_REFRESHED'||event==='INITIAL_SESSION'||(event==='SIGNED_IN'&&session?.user?.id===s.user?.id))return;setTimeout(()=>{saveCurrentComposer();void auth().then(()=>render()).catch(e=>flash(errMsg(e),true))},0)});if(s.view==='admin'&&!isStaff())s.view='feed';for(const b of ui.tabs.querySelectorAll('[data-view]'))b.classList.toggle('active',b.dataset.view===s.view);await render();ui.tabs.inert=false;ui.tabs.removeAttribute('aria-busy');ui.city.disabled=false;}catch(e){ui.content.replaceChildren(el('div','empty',['Не удалось загрузить стену.']));flash(errMsg(e),true)}}
 boot();

@@ -39,7 +39,7 @@ class Extensions(HTMLParser):
             attrs['src'] = '/notifications/widget.js?v=20261027manual1'
             attrs['type'] = 'module'
         if tag == 'script' and url.path == '/ui/site-shell.js':
-            attrs['src'] = '/ui/site-shell.js?v=20261101header2'
+            attrs['src'] = '/ui/site-shell.js?v=20261219nav1'
         if tag == 'script' and url.path in ('/categories/panel.js','/admin/catalog.js'):
             attrs['src'] = url.path+('?v=20261025basic1' if url.path == '/categories/panel.js' else '?v=20261022admin1')
             attrs['type'] = 'module'
@@ -47,7 +47,7 @@ class Extensions(HTMLParser):
             attrs['href'] = '/ui/mobile-fixes.css?v=20261101header3'
         if tag == 'link' and url.path == '/admin/catalog.css':
             attrs['href'] = '/admin/catalog.css?v=20261022admin1'
-        if tag == 'script' and url.path in ('/ui/site-shell.js', '/notifications/widget.js', '/categories/panel.js', '/profile/avatar.js', '/reviews/cards.js'):
+        if tag == 'script' and url.path in ('/notifications/widget.js', '/categories/panel.js', '/profile/avatar.js', '/reviews/cards.js'):
             attrs['src'] = url.path + '?v=vstrechay2'
         # Preserve only browser loading attributes, never event-handler code.
         keep = ('src', 'type', 'defer', 'async', 'crossorigin') if tag == 'script' else ('href', 'rel', 'type', 'sizes', 'crossorigin')
