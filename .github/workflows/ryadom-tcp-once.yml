@@ -1,0 +1,44 @@
+name: One-time transport check
+on:
+  push:
+    branches: ['diag/ryadom-tcp-once-20261219-01']
+    paths: ['.github/workflows/ryadom-tcp-once.yml']
+permissions: {}
+jobs:
+  check:
+    if: github.run_attempt == '1' && github.run_number == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Check approved endpoint once
+        shell: python
+        env:
+          TARGET: ${{ secrets.SPRINTHOST_SSH_HOST }}
+        run: |
+          import hashlib, os, socket, sys
+
+          def digest(value):
+              return hashlib.sha256(value.encode()).hexdigest()
+
+          host = os.environ.get("TARGET", "").strip().lower().rstrip(".")
+          expected_ip = "d0a734f36359aeea1941029a304d81ceee122a562ef32f1e6391cf96728b19c3"
+          expected_host = "dc5b38710f99668a87769309727f84f5d82f7501daba7a3754844edf889d908d"
+          if digest(host) not in (expected_host, expected_ip):
+              sys.exit("STOP: configured destination unconfirmed")
+          try:
+              address = socket.gethostbyname(host)
+          except OSError:
+              sys.exit("STOP: DNS unavailable")
+          if digest(address) != expected_ip:
+              sys.exit("STOP: address mismatch")
+          try:
+              with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as conn:
+                  conn.settimeout(5)
+                  conn.connect((address, 22))
+          except TimeoutError:
+              sys.exit("TCP timeout")
+          except ConnectionRefusedError:
+              sys.exit("TCP refused")
+          except OSError:
+              sys.exit("TCP unavailable")
+          print("TCP connected")
